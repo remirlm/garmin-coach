@@ -12,6 +12,31 @@ const RunningCoachDashboard = () => {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
+  const syncFromGarmin = async () => {
+    setLoading(true);
+    setError('');
+    
+    try {
+      const response = await fetch('/api/sync-garmin');
+      const data = await response.json();
+      
+      if (data.success && data.activities) {
+        setGarminData(data.activities);
+        setIsAuthenticated(true);
+        setSuccess(`✓ Synced ${data.activities.length} activities from Garmin Connect`);
+        setActiveTab('overview');
+        setTimeout(() => setSuccess(''), 3000);
+      } else {
+        throw new Error(data.error || 'Failed to sync activities');
+      }
+    } catch (err) {
+      console.error('Sync error:', err);
+      setError('Failed to sync with Garmin Connect. Make sure your credentials are set in Vercel environment variables.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const loadDemoData = () => {
     const demoData = [
       { date: '2026-01-04', distance: 5.2, duration: 28, avgHR: 152, avgPace: 5.38, calories: 420, elevationGain: 45 },
@@ -126,10 +151,36 @@ Respond ONLY with valid JSON (no markdown):
     <div style={{ minHeight: '100vh', backgroundColor: '#f9fafb', padding: '24px' }}>
       <div style={{ maxWidth: '1280px', margin: '0 auto' }}>
         <div style={{ marginBottom: '24px' }}>
-          <h1 style={{ fontSize: '30px', fontWeight: 'bold', color: '#111827', marginBottom: '8px' }}>
-            AI Running Coach
-          </h1>
-          <p style={{ color: '#6b7280' }}>Powered by your Garmin data</p>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div>
+              <h1 style={{ fontSize: '30px', fontWeight: 'bold', color: '#111827', marginBottom: '8px' }}>
+                AI Running Coach
+              </h1>
+              <p style={{ color: '#6b7280' }}>Powered by your Garmin data</p>
+            </div>
+            {isAuthenticated && (
+              <button
+                onClick={syncFromGarmin}
+                disabled={loading}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  backgroundColor: '#2563eb',
+                  color: 'white',
+                  padding: '8px 16px',
+                  borderRadius: '6px',
+                  fontWeight: '500',
+                  border: 'none',
+                  cursor: loading ? 'not-allowed' : 'pointer',
+                  opacity: loading ? 0.6 : 1
+                }}
+              >
+                <RefreshCw style={{ width: '16px', height: '16px' }} className={loading ? 'animate-spin' : ''} />
+                {loading ? 'Syncing...' : 'Sync Now'}
+              </button>
+            )}
+          </div>
         </div>
 
         {error && (
@@ -187,7 +238,7 @@ Respond ONLY with valid JSON (no markdown):
           <div style={{ backgroundColor: 'white', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', padding: '32px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
               <LogIn style={{ width: '24px', height: '24px', color: '#2563eb' }} />
-              <h2 style={{ fontSize: '24px', fontWeight: 'bold', color: '#111827' }}>Get Started</h2>
+              <h2 style={{ fontSize: '24px', fontWeight: 'bold', color: '#111827' }}>Sync with Garmin Connect</h2>
             </div>
             
             <div style={{ 
@@ -197,10 +248,45 @@ Respond ONLY with valid JSON (no markdown):
               padding: '24px',
               marginBottom: '24px'
             }}>
-              <h3 style={{ fontWeight: 'bold', color: '#1e3a8a', marginBottom: '8px' }}>Try the Demo</h3>
-              <p style={{ fontSize: '14px', color: '#1e40af' }}>
-                Click below to load sample running data and explore all features!
+              <h3 style={{ fontWeight: 'bold', color: '#1e3a8a', marginBottom: '12px' }}>🔐 One-Time Setup Required</h3>
+              <p style={{ fontSize: '14px', color: '#1e40af', marginBottom: '12px' }}>
+                To enable automatic sync, add your Garmin credentials to Vercel (one time only):
               </p>
+              <ol style={{ fontSize: '14px', color: '#1e40af', paddingLeft: '20px', margin: 0 }}>
+                <li style={{ marginBottom: '8px' }}>Go to your Vercel dashboard</li>
+                <li style={{ marginBottom: '8px' }}>Open your project → Settings → Environment Variables</li>
+                <li style={{ marginBottom: '8px' }}>Add: <code style={{ backgroundColor: '#dbeafe', padding: '2px 6px', borderRadius: '4px', fontFamily: 'monospace' }}>GARMIN_EMAIL</code> = your Garmin email</li>
+                <li style={{ marginBottom: '8px' }}>Add: <code style={{ backgroundColor: '#dbeafe', padding: '2px 6px', borderRadius: '4px', fontFamily: 'monospace' }}>GARMIN_PASSWORD</code> = your Garmin password</li>
+                <li>Click "Redeploy" in the Deployments tab</li>
+              </ol>
+            </div>
+
+            <button
+              onClick={syncFromGarmin}
+              disabled={loading}
+              style={{
+                width: '100%',
+                backgroundColor: loading ? '#9ca3af' : '#2563eb',
+                color: 'white',
+                padding: '12px',
+                borderRadius: '6px',
+                fontWeight: '500',
+                border: 'none',
+                cursor: loading ? 'not-allowed' : 'pointer',
+                fontSize: '16px',
+                marginBottom: '16px'
+              }}
+            >
+              {loading ? 'Syncing with Garmin Connect...' : '🔄 Sync My Activities Now'}
+            </button>
+
+            <div style={{ position: 'relative', marginBottom: '24px' }}>
+              <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '1px', backgroundColor: '#e5e7eb' }} />
+              <div style={{ position: 'relative', textAlign: 'center' }}>
+                <span style={{ backgroundColor: 'white', padding: '0 16px', color: '#6b7280', fontSize: '14px' }}>
+                  or try demo first
+                </span>
+              </div>
             </div>
 
             <button
@@ -340,7 +426,7 @@ Respond ONLY with valid JSON (no markdown):
           <div style={{ backgroundColor: 'white', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', padding: '48px', textAlign: 'center' }}>
             <Activity style={{ width: '64px', height: '64px', color: '#9ca3af', margin: '0 auto 16px' }} />
             <h3 style={{ fontSize: '20px', fontWeight: 'bold', color: '#111827', marginBottom: '8px' }}>No Data Yet</h3>
-            <p style={{ color: '#6b7280', marginBottom: '24px' }}>Load demo data in the Setup tab to get started</p>
+            <p style={{ color: '#6b7280', marginBottom: '24px' }}>Sync your Garmin data in the Setup tab to get started</p>
             <button
               onClick={() => setActiveTab('setup')}
               style={{
